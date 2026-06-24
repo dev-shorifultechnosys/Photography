@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cart — J. Fletcher Art</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <div id="site-header"></div>
+  <main id="main">
+    <section class="page-hero">
+      <div class="container"><h1>Shopping bag.</h1><p>Review selected photographic prints before secure checkout.</p></div>
+    </section>
+    <section class="section">
+      <div class="container" id="cart"></div>
+    </section>
+  </main>
+  <div id="site-footer"></div>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+    // Cart page: full order state with thumbnails, sizes, quantity controls, totals and recommendations.
+    document.addEventListener('DOMContentLoaded', () => {
+      function renderCartPage(){
+        const items = getCart();
+        if(!items.length){
+          cart.innerHTML = `
+            <div class="cart-empty">
+              <p class="eyebrow">Your bag is empty</p>
+              <h1>Choose a photograph for the space you live in.</h1>
+              <a class="btn dark" href="shop.html">Browse the collection</a>
+            </div>
+            <div class="cart-recommend">
+              <div class="split-title"><div><p class="eyebrow">Continue looking</p><h2>Start with the studio edit.</h2></div><a class="btn outline" href="shop.html">View all prints</a></div>
+              <div class="product-grid">${PRODUCTS.filter(p=>p.featured).slice(0,3).map(card).join('')}</div>
+            </div>`;
+          return;
+        }
+        const subtotal = total();
+        const shipping = subtotal >= 300 ? 0 : 18;
+        cart.innerHTML = `
+          <div class="cart-complete">
+            <div class="cart-items">
+              <p class="eyebrow">${items.length} selected ${items.length === 1 ? 'item' : 'items'}</p>
+              ${items.map(i => {
+                const p = product(i.id);
+                return `<article class="cart-line">
+                  <img src="${img(p.img,260,340)}" alt="${p.alt}">
+                  <div>
+                    <p class="eyebrow">${p.edition}</p>
+                    <h3>${p.title}</h3>
+                    <p>${i.size} print · ${money(unit(p,i.size))} each</p>
+                  </div>
+                  <div class="qty-control" aria-label="Quantity for ${p.title}">
+                    <button type="button" data-dec="${p.id}" data-size="${i.size}">−</button><span>${i.qty}</span><button type="button" data-inc="${p.id}" data-size="${i.size}">+</button>
+                  </div>
+                  <strong>${money(unit(p,i.size)*i.qty)}</strong>
+                  <button class="remove-line" type="button" data-remove="${p.id}" data-size="${i.size}">Remove</button>
+                </article>`;
+              }).join('')}
+            </div>
+            <aside class="cart-summary">
+              <p class="eyebrow">Order summary</p>
+              <h2>Ready for checkout.</h2>
+              <div class="summary-row"><span>Subtotal</span><strong>${money(subtotal)}</strong></div>
+              <div class="summary-row"><span>Tracked shipping</span><strong>${shipping ? money(shipping) : 'Complimentary'}</strong></div>
+              <div class="summary-row total"><span>Total AUD</span><strong>${money(subtotal + shipping)}</strong></div>
+              <a class="btn dark wide" href="checkout.html">Proceed to checkout</a>
+              <p style="margin-top:1rem;color:var(--ink2);font-size:.82rem">Payment details are handled through the connected secure commerce platform.</p>
+            </aside>
+          </div>`;
+      }
+      cart.addEventListener('click', (e) => {
+        const inc = e.target.closest('[data-inc]');
+        const dec = e.target.closest('[data-dec]');
+        const rem = e.target.closest('[data-remove]');
+        if(inc || dec){
+          const b = inc || dec;
+          const c = getCart();
+          const item = c.find(x => x.id === (inc ? b.dataset.inc : b.dataset.dec) && x.size === b.dataset.size);
+          if(item){ item.qty += inc ? 1 : -1; saveCart(c.filter(x => x.qty > 0)); renderCartPage(); }
+        }
+        if(rem){ saveCart(getCart().filter(x => !(x.id === rem.dataset.remove && x.size === rem.dataset.size))); renderCartPage(); }
+      });
+      renderCartPage();
+    });
+  </script>
+</body>
+</html>
